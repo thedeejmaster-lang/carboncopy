@@ -1,0 +1,10 @@
+// http proxy in front of php that reroutes the peer connections through a simulated line
+const http=require('http'),dg=require('dgram');module.exports=(port,back,o)=>{const S=o;let free=0;const R=new Map();const IP=Object.values(require('os').networkInterfaces()).flat().find(a=>a.family==='IPv4'&&!a.internal).address;
+S.st={pk:0,lost:0,drop:0};
+const line={s:{t:0},r:{t:0}};
+const push=(dir,fn,n)=>{S.st.pk++;const now=performance.now(),l=line[dir];if(S.down){return}if(Math.random()<S.loss){S.st.lost++;return}const st=Math.max(now,l.t);if(st-now>(S.buf||80)){S.st.drop++;return}l.t=st+n*8/(S.mbit*1000);setTimeout(fn,l.t-now+S.delay)};
+const rel=k=>{let r=R.get(k);if(r)return r;r={};for(const w of 'sr'){const s=r[w]={sock:dg.createSocket({type:'udp4',recvBufferSize:4e6,sendBufferSize:4e6}),real:null};s.ready=new Promise(z=>s.sock.bind(0,IP,z))}
+ // socket r[w] stands in for w. Things arriving there come from the other side.
+ for(const w of 'sr'){const v=w==='s'?'r':'s';r[w].sock.on('message',(m)=>{push(v,()=>{if(r[w].real)r[v].sock.send(m,r[w].real[1],r[w].real[0],()=>{})},m.length+28)})}R.set(k,r);return r};
+return http.createServer((q,s)=>{const c=[];q.on('data',d=>c.push(d));q.on('end',async()=>{let b=Buffer.concat(c);const u=new URL(q.url,'http://x');if(q.method==='POST'&&u.pathname==='/signal.php'){const m=JSON.parse(b);if(m.ice){const o=[];for(const [i,x] of m.ice){const f=x.candidate.split(' ');if(f[2].toLowerCase()!=='udp'||f[4].includes(':'))continue;const r=rel(u.searchParams.get('r')+m.ep+'/'+i)[u.searchParams.get('w')];if(r.real)continue;await r.ready;r.real=[f[4],+f[5]];f[4]=IP;f[5]=r.sock.address().port;x.candidate=f.join(' ');o.push([i,x])}m.ice=o}b=Buffer.from(JSON.stringify(m))}
+ const h={...q.headers,'content-length':b.length};if(S.jit)await new Promise(z=>setTimeout(z,Math.random()*S.jit));const p=http.request({port:back,host:'127.0.0.1',path:q.url,method:q.method,headers:h},r=>{s.writeHead(r.statusCode,r.headers);r.pipe(s)});p.on('error',()=>{s.statusCode=502;s.end()});p.end(b)})}).listen(port)};
