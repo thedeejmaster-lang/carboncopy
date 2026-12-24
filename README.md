@@ -4,6 +4,8 @@ Send files and whole folders straight between two computers. If the other side h
 
 **Use it: [getcarboncopy.com](https://getcarboncopy.com)**
 
+> **What is here:** the open core, as it was on December 23, 2026. The website runs a newer version with extra features that are not published, and its page is minified. The privacy section below describes the design; to check the exact code you run, host this copy yourself.
+
 ## What it does
 
 - **Live:** share a code and send in either direction, with chat. Finds what changed by itself, survives dropped connections, and checks every byte.
@@ -31,7 +33,7 @@ One honest limit: like any web app, you are trusting the page the server gives y
 
 ## Inside
 
-- `site/index.html` is the whole app: page, interface and engine in one file, with no build step.
+- `site/index.html` is the whole open core: page, interface and engine in one file, with no build step.
 - `engine/` is the C code behind the WebAssembly core: Zstandard plus a rolling-hash matcher for finding what changed.
 - `tests/` drives real browsers through transfers, dropped connections, bad networks and attacks. They are working scripts, not a polished suite.
 
